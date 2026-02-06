@@ -60,3 +60,52 @@ body {
   overflow: hidden;
   border: 1px solid rgba(148, 163, 184, 0.4);
 }
+
+/* ── Scene container ─────────────────────────────────────
+   Largest 3:2 rectangle (1536×1024) that fits the viewport.
+   Wide viewports → full width, black bars top/bottom.
+   Tall viewports → full height, black bars left/right.  */
+.scene-wrapper {
+  width: min(100vw, calc(100vh * 1536 / 1024));
+  height: min(100vh, calc(100vw * 1024 / 1536));
+}
+
+/* ── SVG hotspot polygons ────────────────────────────── */
+.hotspot-polygon {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2;
+  cursor: pointer;
+  outline: none;
+  pointer-events: all;
+  transition: fill 200ms ease, stroke 200ms ease, filter 200ms ease;
+}
+
+.hotspot-polygon:hover {
+  fill: rgba(255, 191, 0, 0.08);
+  stroke: rgba(255, 191, 0, 0.45);
+  filter: drop-shadow(0 0 8px rgba(255, 191, 0, 0.25));
+}
+
+.hotspot-polygon:focus-visible {
+  fill: rgba(255, 191, 0, 0.1);
+  stroke: rgba(255, 191, 0, 0.8);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 10px rgba(255, 191, 0, 0.35));
+}
+
+/* ── Character animations ────────────────────────────── */
+@keyframes idle-breathe {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-1.5px) rotate(0.15deg); }
+}
+
+.character-idle {
+  animation: idle-breathe 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character-idle {
+    animation: none;
+  }
+}

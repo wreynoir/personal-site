@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 
@@ -11,17 +11,10 @@ import { about } from '@/data/about';
 import { photos } from '@/data/photos';
 import { goodreadsProfile } from '@/data/books';
 import { blog } from '@/data/blog';
+import { hotspots, type ModalType } from '@/data/hotspots';
 
-type ModalType =
-  | 'projects'
-  | 'journal'
-  | 'books'
-  | 'contact'
-  | 'blog'
-  | 'about'
-  | 'photos'
-  | null;
 
+type ModalState = ModalType | null;
 type BulletinNote = 'about' | 'reads' | 'approach';
 
 interface RoomProps {
@@ -55,14 +48,14 @@ const modalVariants = {
 };
 
 export default function Room({ dispatches }: RoomProps) {
-  const [modal, setModal] = useState<ModalType>(null);
+  const [modal, setModal] = useState<ModalState>(null);
   const [theme, setTheme] = useState<'day' | 'night'>('day');
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
 
   const isNight = theme === 'night';
 
-  const openModal = (type: ModalType, sound?: string) => {
+  const openModal = (type: ModalState, sound?: string) => {
     if (sound) playSound(sound);
     setModal(type);
   };
@@ -72,18 +65,73 @@ export default function Room({ dispatches }: RoomProps) {
     setTheme(prev => (prev === 'day' ? 'night' : 'day'));
   };
 
-  return (
-    <div className="relative h-screen w-full overflow-hidden bg-black">
-      {/* Background illustration */}
-      <div
-        className="absolute inset-0 bg-cover bg-center transition-opacity duration-700"
-        style={{
-          backgroundImage: `url(${isNight ? '/room-night.png' : '/room-day.png'})`
-        }}
-      />
+  const handleHotspotClick = (h: (typeof hotspots)[number]) => {
+    if (h.action === 'toggleTheme') {
+      toggleTheme();
+    } else if (h.modalType) {
+      openModal(h.modalType, h.sound);
+    }
+  };
 
-      {/* vignette */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0,transparent_55%,rgba(0,0,0,0.55)_100%)]" />
+  return (
+    <div className="relative flex h-screen w-full items-center justify-center overflow-hidden bg-black">
+      {/* ── Scene wrapper — maintains 1536×1024 aspect ratio ── */}
+      <div className="scene-wrapper relative overflow-hidden">
+        {/* Day image */}
+        <img
+          src="/room-day.png"
+          alt="Retro-futuristic study during the day"
+          width={1536}
+          height={1024}
+          className="absolute inset-0 h-full w-full transition-opacity duration-700"
+          style={{ opacity: isNight ? 0 : 1 }}
+          draggable={false}
+        />
+
+        {/* Night image */}
+        <img
+          src="/room-night.png"
+          alt=""
+          width={1536}
+          height={1024}
+          className="absolute inset-0 h-full w-full transition-opacity duration-700"
+          style={{ opacity: isNight ? 1 : 0 }}
+          aria-hidden="true"
+          draggable={false}
+        />
+
+        {/* Vignette */}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0,transparent_55%,rgba(0,0,0,0.55)_100%)]" />
+
+        {/* SVG hotspot overlay — viewBox matches the room image pixel dimensions */}
+        <svg
+          viewBox="0 0 1536 1024"
+          className="absolute inset-0 z-10 h-full w-full"
+          preserveAspectRatio="xMidYMid meet"
+          role="group"
+          aria-label="Interactive room elements"
+        >
+          {hotspots.map(h => (
+            <polygon
+              key={h.id}
+              points={h.polygon}
+              className="hotspot-polygon"
+              tabIndex={0}
+              role="button"
+              aria-label={h.label}
+              onClick={() => handleHotspotClick(h)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleHotspotClick(h);
+                }
+              }}
+            >
+              <title>{h.tooltip ?? h.label}</title>
+            </polygon>
+          ))}
+        </svg>
+      </div>
 
       {/* Top overlay: name + nav + mode toggle */}
       <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between px-8 pt-4 text-slate-50">
@@ -139,65 +187,6 @@ export default function Room({ dispatches }: RoomProps) {
             </ul>
           </nav>
         </div>
-      </div>
-
-      {/* Hotspot layer */}
-      <div className="absolute inset-0 z-10">
-        {/* sketches on desk → Projects */}
-        <Hotspot
-          label="Project sketches"
-          onClick={() => openModal('projects', '/sounds/click.mp3')}
-          style={{ left: '30%', top: '70%', width: '30%', height: '19%' }}
-        />
-
-        {/* leather journal (book on right) → Journal */}
-        <Hotspot
-          label="Leather journal"
-          onClick={() => openModal('journal', '/sounds/paper-flip.mp3')}
-          style={{ left: '65%', top: '72%', width: '14%', height: '14%' }}
-        />
-
-        {/* phone on side table → Contact */}
-        <Hotspot
-          label="Telephone"
-          onClick={() => openModal('contact')}
-          style={{ left: '83%', top: '49%', width: '11%', height: '15%' }}
-        />
-
-        {/* bookshelf → books */}
-        <Hotspot
-          label="Bookshelf"
-          onClick={() => openModal('books', '/sounds/creak.mp3')}
-          style={{ left: '40%', top: '7%', width: '42%', height: '38%' }}
-        />
-
-        {/* picture frame → photos */}
-        <Hotspot
-          label="Photo frame"
-          onClick={() => openModal('photos')}
-          style={{ left: '14%', top: '63%', width: '10%', height: '18%' }}
-        />
-
-        {/* retro computer/TV → blog */}
-        <Hotspot
-          label="Computer"
-          onClick={() => openModal('blog')}
-          style={{ left: '20%', top: '44%', width: '16%', height: '24%' }}
-        />
-
-        {/* bulletin board → about */}
-        <Hotspot
-          label="Bulletin board"
-          onClick={() => openModal('about')}
-          style={{ left: '20%', top: '12%', width: '18%', height: '31%' }}
-        />
-
-        {/* light switch → theme toggle */}
-        <Hotspot
-          label="Light switch"
-          onClick={toggleTheme}
-          style={{ left: '93%', top: '33%', width: '5%', height: '12%' }}
-        />
       </div>
 
       {/* Modals */}
@@ -308,28 +297,6 @@ export default function Room({ dispatches }: RoomProps) {
   );
 }
 
-/* ------------ Hotspot helper ------------ */
-
-interface HotspotProps {
-  label: string;
-  onClick: () => void;
-  style: CSSProperties;
-}
-
-function Hotspot({ label, onClick, style }: HotspotProps) {
-  return (
-    <button
-      aria-label={label}
-      onClick={onClick}
-      style={style}
-      className="absolute group"
-    >
-      <span className="sr-only">{label}</span>
-      <span className="pointer-events-none absolute inset-0 rounded-lg border border-transparent group-hover:border-amber-300/80 group-hover:bg-black/15 transition-colors" />
-    </button>
-  );
-}
-
 /* ------------ MODALS (using /data) ------------ */
 
 function ProjectsModal() {
@@ -407,7 +374,7 @@ function ProjectsModal() {
                               {link.label}
                               <svg
                                 className="ml-1 h-3 w-3"
-                                viewBox="0 0 12 12"
+                                viewBox="0 0 4 12"
                                 fill="none"
                                 xmlns="http://www.w3.org/2000/svg"
                               >
