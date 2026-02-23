@@ -3,9 +3,9 @@ export const projects = [
     title: 'Central Park Croquet Club',
     description:
       'A social club in NYC built around croquet, charcuterie, and low-stakes excuses to bring good people together.',
-    link: 'https://partiful.com/e/Rkb0hfZU46fuLXBwSyWc',
+    link: 'https://centralparkcroquet.com/',
     sketchImage: '/sketches/croquet_club.png',
-    ctaLabel: 'Join the club'
+    ctaLabel: 'Website'
   },
   {
     title: 'A Costa Rican Christmas',
