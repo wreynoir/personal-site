@@ -15,7 +15,8 @@ export async function GET() {
     }
 
     const data = await res.json();
-    const posts = Array.isArray(data) ? data : [];
+    // Substack archive returns either a bare array (old) or { posts, nextCursor } (new).
+    const posts = Array.isArray(data) ? data : (Array.isArray(data?.posts) ? data.posts : []);
 
     return NextResponse.json({ posts });
   } catch (error) {
